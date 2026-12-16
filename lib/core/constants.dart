@@ -99,3 +99,7 @@ const List<WatchStatus> kStatusOrder = [
   WatchStatus.onHold,
   WatchStatus.dropped,
 ];
+
+/// 更新检查使用的 GitHub 仓库（owner / repo）
+const String kUpdateRepoOwner = 'by-yitong';
+const String kUpdateRepoName = 'fanji';

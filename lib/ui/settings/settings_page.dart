@@ -6,8 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../state/providers.dart';
+import '../../state/update_provider.dart';
 import '../widgets/bits.dart';
 import '../widgets/color_picker.dart';
+import '../update/update_dialog.dart';
 
 /// 我的页面：账号、同步、外观、数据
 class SettingsPage extends ConsumerWidget {
@@ -364,7 +366,7 @@ class SettingsPage extends ConsumerWidget {
                               children: [
                                 Text('番迹', style: theme.textTheme.titleMedium),
                                 Text(
-                                  'v1.0.0 · 本地优先的追番记录',
+                                  'v${ref.watch(updateProvider).currentVersion?.shortText ?? '1.0.0'} · 本地优先的追番记录',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
@@ -381,6 +383,8 @@ class SettingsPage extends ConsumerWidget {
                             height: 1.6,
                           ),
                         ),
+                        const Divider(height: 24),
+                        const UpdateEntryTile(),
                       ],
                     ),
                   ),
