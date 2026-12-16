@@ -1,0 +1,43 @@
+name: bangumi_log
+description: "番迹 · 追番记录 App：本地记录观看进度，封面与资料来自 Bangumi，支持同步到 Bangumi 收藏。"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  cupertino_icons: ^1.0.8
+
+  # 状态管理
+  flutter_riverpod: ^3.0.3
+
+  # 网络
+  dio: ^5.9.0
+
+  # 本地存储
+  sqflite: ^2.4.2
+  sqflite_common: ^2.5.5
+  sqflite_common_ffi_web: ^1.1.2
+  path: ^1.9.1
+  shared_preferences: ^2.3.5
+
+  # 图片缓存
+  cached_network_image: ^3.4.1
+
+  # 动画与工具
+  flutter_animate: ^4.5.2
+  intl: ^0.20.2
+  url_launcher: ^6.3.2
+  dynamic_color: ^2.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
