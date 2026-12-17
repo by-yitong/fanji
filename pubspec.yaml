@@ -1,7 +1,7 @@
 name: bangumi_log
 description: "番迹 · 追番记录 App：本地记录观看进度，封面与资料来自 Bangumi，支持同步到 Bangumi 收藏。"
 publish_to: 'none'
-version: 1.4.0+14
+version: 1.4.1+15
 
 environment:
   sdk: ^3.14.3

@@ -55,6 +55,17 @@ class SyncResult {
   }
 }
 
+/// 收藏已推送成功，但章节进度同步失败
+class EpisodeSyncException implements Exception {
+  EpisodeSyncException(this.name, this.message);
+
+  final String name;
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 /// 与 Bangumi 的双向同步
 class SyncService {
   SyncService({required this.db, required this.api});
@@ -82,33 +93,40 @@ class SyncService {
     // 动画进度必须通过章节接口同步
     final episodes = await db.episodesOf(record.subjectId);
     if (episodes.isNotEmpty) {
-      final remote = await api.getEpisodeCollections(record.subjectId);
-      final remoteWatched = remote
-          .where((e) => e.type == 2)
-          .map((e) => e.episode.id)
-          .toSet();
-      final localWatched = episodes.where((e) => e.watched).map((e) => e.id).toSet();
-      final localIds = episodes.map((e) => e.id).toSet();
+      try {
+        final remote = await api.getEpisodeCollections(record.subjectId);
+        final remoteWatched = remote
+            .where((e) => e.type == 2)
+            .map((e) => e.episode.id)
+            .toSet();
+        final localWatched =
+            episodes.where((e) => e.watched).map((e) => e.id).toSet();
+        final localIds = episodes.map((e) => e.id).toSet();
 
-      final toWatch = localWatched.difference(remoteWatched).toList();
-      final toUnwatch = remoteWatched
-          .difference(localWatched)
-          .where(localIds.contains)
-          .toList();
+        final toWatch = localWatched.difference(remoteWatched).toList();
+        final toUnwatch = remoteWatched
+            .difference(localWatched)
+            .where(localIds.contains)
+            .toList();
 
-      if (toWatch.isNotEmpty) {
-        await api.patchEpisodes(
-          record.subjectId,
-          episodeIds: toWatch,
-          type: 2,
-        );
-      }
-      if (toUnwatch.isNotEmpty) {
-        await api.patchEpisodes(
-          record.subjectId,
-          episodeIds: toUnwatch,
-          type: 0,
-        );
+        if (toWatch.isNotEmpty) {
+          await api.patchEpisodes(
+            record.subjectId,
+            episodeIds: toWatch,
+            type: 2,
+          );
+        }
+        if (toUnwatch.isNotEmpty) {
+          await api.patchEpisodes(
+            record.subjectId,
+            episodeIds: toUnwatch,
+            type: 0,
+          );
+        }
+      } on BangumiException catch (e) {
+        // 收藏本身已推送成功，章节进度失败不应让整条记录变成「失败」
+        if (e.isAuthError) rethrow;
+        throw EpisodeSyncException(record.displayName, e.message);
       }
     }
   }
@@ -143,6 +161,16 @@ class SyncService {
         );
         await db.upsertRecord(synced);
         result.pushed++;
+      } on EpisodeSyncException catch (e) {
+        // 收藏已同步成功，仅章节进度失败：记为已推送，保留 pending 以便下次重试章节
+        result.pushed++;
+        result.messages.add('${e.name}：收藏已同步，章节进度未同步（${e.message}）');
+        await db.upsertRecord(
+          record.copyWith(
+            syncState: SyncState.pending,
+            remoteUpdatedAt: DateTime.now(),
+          ),
+        );
       } on BangumiException catch (e) {
         result.failed++;
         result.messages.add('${record.displayName}：${e.message}');

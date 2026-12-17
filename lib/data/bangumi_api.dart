@@ -54,6 +54,50 @@ class BangumiApi {
         },
       );
 
+  /// 2xx 一律视为成功。
+  ///
+  /// Bangumi 的写接口（收藏、章节）受理成功时返回 **202 Accepted**（异步入队），
+  /// 只判断 200 / 204 会把成功误判为失败。
+  static bool _isSuccess(int? status) =>
+      status != null && status >= 200 && status < 300;
+
+  /// 带退避重试的请求。
+  ///
+  /// 可重试：429 限流、5xx、网络抖动；写接口额外容忍 404 / 409
+  /// （收藏刚通过 202 异步入队，集合可能尚未创建完成）。
+  Future<Response<dynamic>> _sendWithRetry(
+    Future<Response<dynamic>> Function() send, {
+    int attempts = 4,
+    bool tolerateNotReady = false,
+  }) async {
+    var delay = const Duration(milliseconds: 600);
+    for (var i = 0; ; i++) {
+      try {
+        final res = await send();
+        final status = res.statusCode ?? 0;
+        final last = i >= attempts - 1;
+        final notReady =
+            tolerateNotReady && (status == 404 || status == 409);
+        if (!last && (status == 429 || notReady)) {
+          await Future<void>.delayed(delay);
+          delay *= 2;
+          continue;
+        }
+        return res;
+      } on DioException catch (e) {
+        final status = e.response?.statusCode ?? 0;
+        final retryable = e.type == DioExceptionType.connectionTimeout ||
+            e.type == DioExceptionType.sendTimeout ||
+            e.type == DioExceptionType.receiveTimeout ||
+            e.type == DioExceptionType.connectionError ||
+            status >= 500;
+        if (!retryable || i >= attempts - 1) rethrow;
+        await Future<void>.delayed(delay);
+        delay *= 2;
+      }
+    }
+  }
+
   /// 统一错误转换
   BangumiException _wrap(DioException e) {
     final status = e.response?.statusCode;
@@ -87,6 +131,12 @@ class BangumiApi {
         'Bangumi 账号授权失败，请检查 Access Token 是否有效',
         statusCode: status,
         isAuthError: true,
+      );
+    }
+    if (status == 429) {
+      return BangumiException(
+        'Bangumi 请求过于频繁，请稍后再试',
+        statusCode: status,
       );
     }
     final data = res.data;
@@ -312,18 +362,20 @@ class BangumiApi {
     bool? isPrivate,
   }) async {
     try {
-      final res = await _dio.post<dynamic>(
-        '/v0/users/-/collections/$subjectId',
-        data: {
-          'type': ?status?.value,
-          'rate': ?rate,
-          'comment': ?comment,
-          'tags': ?tags,
-          'private': ?isPrivate,
-        },
-        options: _authOptions,
+      final res = await _sendWithRetry(
+        () => _dio.post<dynamic>(
+          '/v0/users/-/collections/$subjectId',
+          data: {
+            'type': ?status?.value,
+            'rate': ?rate,
+            'comment': ?comment,
+            'tags': ?tags,
+            'private': ?isPrivate,
+          },
+          options: _authOptions,
+        ),
       );
-      if (res.statusCode != 204 && res.statusCode != 200) {
+      if (!_isSuccess(res.statusCode)) {
         throw _httpError(res);
       }
     } on DioException catch (e) {
@@ -332,6 +384,8 @@ class BangumiApi {
   }
 
   /// 条目的章节收藏状态
+  ///
+  /// 收藏尚未创建时接口返回 404，这里视为「远端没有章节记录」返回空列表。
   Future<List<BgmEpisodeCollection>> getEpisodeCollections(
     int subjectId, {
     int limit = 1000,
@@ -345,6 +399,7 @@ class BangumiApi {
           queryParameters: {'limit': limit, 'offset': offset},
           options: _authOptions,
         );
+        if (res.statusCode == 404) return result;
         if (res.statusCode != 200) throw _httpError(res);
         final body = res.data as Map<String, dynamic>;
         final data = body['data'] as List? ?? [];
@@ -374,12 +429,15 @@ class BangumiApi {
   }) async {
     if (episodeIds.isEmpty) return;
     try {
-      final res = await _dio.patch<dynamic>(
-        '/v0/users/-/collections/$subjectId/episodes',
-        data: {'episode_id': episodeIds, 'type': type},
-        options: _authOptions,
+      final res = await _sendWithRetry(
+        () => _dio.patch<dynamic>(
+          '/v0/users/-/collections/$subjectId/episodes',
+          data: {'episode_id': episodeIds, 'type': type},
+          options: _authOptions,
+        ),
+        tolerateNotReady: true,
       );
-      if (res.statusCode != 204 && res.statusCode != 200) {
+      if (!_isSuccess(res.statusCode)) {
         throw _httpError(res);
       }
     } on DioException catch (e) {

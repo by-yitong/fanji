@@ -511,8 +511,6 @@ class RecordCard extends StatelessWidget {
           final h = constraints.maxHeight;
           final scale = (w / 170).clamp(0.62, 1.35);
           final showToday = h >= 150 && w >= 100;
-          final showPlatform =
-              h >= 168 && w >= 110 && (record.platform?.isNotEmpty ?? false);
           // 宽度不够时依次舍弃：状态胶囊 → 右上角类型文字
           final showStatus = w >= 116;
           final showKindText = w >= 84;
@@ -698,10 +696,6 @@ class RecordCard extends StatelessWidget {
                             shadows: _textShadows,
                           ),
                         ),
-                      if (showPlatform) ...[
-                        const SizedBox(height: 8),
-                        Center(child: _PlatformPill(text: record.platform!)),
-                      ],
                     ],
                   ),
                 ),
@@ -814,35 +808,6 @@ class _StatusPill extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// 底部平台 / 制作信息胶囊
-class _PlatformPill extends StatelessWidget {
-  const _PlatformPill({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
-        ),
       ),
     );
   }

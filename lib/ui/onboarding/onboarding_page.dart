@@ -563,6 +563,32 @@ class _AccountStep extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 14),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                value: settings.autoSync,
+                contentPadding: EdgeInsets.zero,
+                title: const Text('启动时自动同步'),
+                subtitle: const Text('每次打开 App 时与 Bangumi 同步一次'),
+                onChanged: (v) =>
+                    ref.read(settingsProvider.notifier).setAutoSync(v),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                settings.isLoggedIn
+                    ? '默认关闭。关闭时数据只在本机保存，需要时到「我的」页面手动同步。'
+                    : '默认关闭。登录 Bangumi 后该选项才会生效。',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.55,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         Text(
           '现在不登录也没关系，之后可以在「我的」页面随时登录。',
           style: theme.textTheme.bodySmall?.copyWith(
@@ -609,6 +635,12 @@ class _DoneStep extends ConsumerWidget {
                         ? settings.nickname!
                         : settings.username ?? '已登录')
                     : '暂不登录（本地使用）',
+              ),
+              const Divider(height: 22),
+              _SummaryRow(
+                icon: Icons.sync_rounded,
+                label: '启动时自动同步',
+                value: settings.autoSync ? '已开启' : '已关闭',
               ),
             ],
           ),

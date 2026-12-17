@@ -53,7 +53,7 @@ class AppSettings {
     this.username,
     this.nickname,
     this.avatar,
-    this.autoSync = true,
+    this.autoSync = false,
     this.lastSyncAt,
     this.homeLayout = HomeLayout.standard,
     this.onboardingDone = false,
@@ -150,7 +150,7 @@ class SettingsController extends Notifier<AppSettings> {
       username: prefs.getString(_kUsername),
       nickname: prefs.getString(_kNickname),
       avatar: prefs.getString(_kAvatar),
-      autoSync: prefs.getBool(_kAutoSync) ?? true,
+      autoSync: prefs.getBool(_kAutoSync) ?? false,
       lastSyncAt: lastSync == null
           ? null
           : DateTime.fromMillisecondsSinceEpoch(lastSync),
